@@ -1914,4 +1914,120 @@ function satkerTxt(v){S.b.satker=v;bchg()}
 function selxField(k,l,ty){const o=ty.slice(5).split("|"),cur=S.b[k]||"",oth=S.b[k+"_x"]||(cur&&!o.includes(cur));
  return `<div><label>${l}</label><select onchange="selxPick('${k}',this.value)">${o.map(x=>`<option value="${E(x)}" ${!oth&&x==cur?"selected":""}>${E(x)}</option>`).join("")}<option value="__x" ${oth?"selected":""}>Lainnya (ketik sendiri)</option></select>${oth?`<input style="margin-top:6px" placeholder="Ketik sendiri…" value="${E(cur)}" oninput="S.b.${k}=this.value;bchg()">`:""}</div>`}
 function selxPick(k,v){if(v=="__x"){S.b[k+"_x"]=1;S.b[k]=""}else{S.b[k+"_x"]=0;S.b[k]=v}render();bchg()}
-</script></body></html>
+</script><!-- ===== RIBBON TOOLBAR (gaya MS Word) ===== -->
+<style id="ribbon-css">
+#tbar.rb{display:block;padding:0;gap:0;overflow:visible;border-radius:8px;box-shadow:0 2px 8px #0000001a}
+#tbar.rb .rtabs{display:flex;align-items:flex-end;gap:2px;padding:6px 10px 0;background:var(--in);border-bottom:1px solid var(--bd);border-radius:8px 8px 0 0}
+#tbar.rb .rt{border:1px solid transparent;border-bottom:0;background:none;padding:6px 18px;font-size:13px;font-weight:500;cursor:pointer;border-radius:6px 6px 0 0;color:var(--mu);margin-bottom:-1px}
+#tbar.rb .rt:hover{background:var(--acs);color:var(--ac);border-color:transparent}
+#tbar.rb .rt.on{background:var(--sf);border-color:var(--bd);border-bottom:1px solid var(--sf);color:var(--ac);font-weight:600}
+#tbar.rb.min .rt.on{background:none;border-color:transparent;color:var(--mu);font-weight:500}
+#tbar.rb .rsp{flex:1}
+#tbar.rb .rprint{background:var(--ac);color:#fff;border-color:var(--ac);margin:0 0 5px;padding:4px 14px}
+#tbar.rb .rprint:hover{background:var(--ac2);border-color:var(--ac2)}
+#tbar.rb .rexp,#tbar.rb .rcol{width:28px;height:22px;padding:0;display:grid;place-items:center;border-radius:4px;font-size:11px;line-height:1;background:transparent;border:1px solid transparent;color:var(--mu)}
+#tbar.rb .rexp:hover,#tbar.rb .rcol:hover{background:var(--acs);border-color:var(--ac);color:var(--ac)}
+#tbar.rb .rexp{display:none;margin:0 0 5px 4px}
+#tbar.rb.min .rexp{display:grid}
+#tbar.rb .rcol{position:absolute;right:8px;bottom:6px}
+#tbar.rb .rbody{position:relative;padding:8px 44px 6px 8px;background:var(--sf);border-radius:0 0 8px 8px;min-height:86px}
+#tbar.rb.min .rbody{display:none}
+#tbar.rb.min .rtabs{border-bottom:0;border-radius:8px}
+#tbar.rb .rp{display:none;flex-wrap:wrap;align-items:stretch}
+#tbar.rb .rp.on{display:flex}
+#tbar.rb .rg{display:flex;flex-direction:column;justify-content:space-between;padding:0 12px;margin:2px 0;border-right:1px solid var(--bd);min-height:70px}
+#tbar.rb .rg:last-child{border-right:0}
+#tbar.rb .ri{display:flex;flex-wrap:wrap;align-items:center;align-content:center;gap:4px;flex:1;max-width:340px}
+#tbar.rb .rbrk{flex-basis:100%;height:0}
+#tbar.rb .rl{text-align:center;font-size:10.5px;color:var(--mu);margin-top:4px;letter-spacing:.3px;white-space:nowrap}
+#tbar.rb .ri .gl{font-size:10.5px;text-transform:uppercase;letter-spacing:.4px;color:var(--mu);margin:0 2px 0 4px}
+#tbar.rb .ri .gl:first-child{margin-left:0}
+#tbar.rb .rsm{padding:4px 9px;min-width:28px}
+#tbar.rb .rbig{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-width:62px;padding:6px 8px;font-size:11.5px;line-height:1.15;text-align:center}
+#tbar.rb .rbig i{font-style:normal;font-size:20px;line-height:1}
+#tbar.rb input[type=number]{padding:4px 5px}
+#tbar.rb select{max-width:180px}
+@media (max-width:700px){#tbar.rb .rg{border-right:0;border-bottom:1px solid var(--bd);width:100%;padding:6px 4px}#tbar.rb .ri{max-width:none}}
+@media print{#tbar.rb{display:none!important}}
+</style>
+<script>
+/* ===== Ribbon: Home / Insert / Design / Layout ===== */
+var RB_TABS=[["home","Home"],["insert","Insert"],["design","Design"],["layout","Layout"]];
+var RB_TAB=(function(){try{const v=localStorage.getItem("kk_rbtab");return RB_TABS.some(t=>t[0]==v)?v:"home"}catch(e){return"home"}})();
+const _nd='onmousedown="event.preventDefault()"';
+function rbBtn(label,click,cls,title){return `<button type=button class="${cls||"rsm"}" ${_nd} onclick="${click}" title="${E(title||"")}">${label}</button>`}
+function rbBig(icon,label,click,cls,title){return `<button type=button class="rbig ${cls||""}" ${_nd} onclick="${click}" title="${E(title||label)}"><i>${icon}</i><span>${label}</span></button>`}
+const rbGrp=(items,label)=>`<div class=rg><div class=ri>${items}</div><div class=rl>${label}</div></div>`;
+const rbNum=(id,val,oc,w,title)=>`<input id="${id}" type=number min=0 max=60 step=0.1 value="${val}" style="width:${w||56}px" title="${E(title||"")}" onchange="${oc}">`;
+
+function rbHome(){
+ const fonts=(typeof FFONTS!="undefined"?FFONTS:["Arial","Times New Roman"]).map(f=>`<option>${f}</option>`).join("");
+ const fsl=[8,9,10,10.5,11,12,13,14,16,18,20,24,28,36].map(v=>`<option value=${v}>`).join("");
+ return `<div class="rp" data-p="home">
+ ${rbGrp(rbBtn("↶ Urungkan","document.execCommand('undo')")+rbBtn("↷ Ulangi","document.execCommand('redo')"),"Riwayat")}
+ ${rbGrp(`<select onchange="fmtFont(this.value);this.value=''" title="Jenis huruf (blok teks dulu, atau letakkan kursor di baris)" style="max-width:130px"><option value="">Jenis huruf…</option>${fonts}</select>`
+   +rbBtn("A−","sizeStep(-1)","rsm","Perkecil ukuran huruf")
+   +`<input id=fsz type=number min=6 max=72 step=0.5 list=fszl placeholder="pt" style="width:62px" title="Ukuran huruf (pt) — ketik angka atau pilih, lalu Enter" onchange="fmtSize(this.value)"><datalist id=fszl>${fsl}</datalist>`
+   +rbBtn("A+","sizeStep(1)","rsm","Perbesar ukuran huruf")
+   +`<span class=rbrk></span>`
+   +rbBtn("<b>B</b>","cmd('bold')","rsm","Tebal")+rbBtn("<i>I</i>","cmd('italic')","rsm","Miring")+rbBtn("<u>U</u>","cmd('underline')","rsm","Garis bawah"),"Font")}
+ ${rbGrp(rbBtn("⇤","cmd('justifyLeft')","rsm","Rata kiri")+rbBtn("↔","cmd('justifyCenter')","rsm","Rata tengah")+rbBtn("⇥","cmd('justifyRight')","rsm","Rata kanan")+rbBtn("≡","cmd('justifyFull')","rsm","Rata kiri-kanan")+`<span class=rbrk></span>`+rbBtn("• List","cmd('insertUnorderedList')","rsm","Daftar berpoin"),"Paragraf")}
+ ${rbGrp(rbBtn("Lepas data","detachLine()","rsm","Jadikan teks biasa (lepas dari Bank Data) pada baris/blok yang dipilih agar bebas diedit")+rbBtn("Kop bebas","detachKop()","rsm","Jadikan seluruh teks KOP bisa diedit bebas"),"Data otomatis")}
+ </div>`}
+
+function rbInsert(){
+ const opts=(typeof FLD!="undefined"?FLD:[]).map(x=>`<option value="${x[0]}">${E(x[1])}</option>`).join("");
+ return `<div class="rp" data-p="insert">
+ ${rbGrp(rbBig("▦","Tabel baru","insTable()","","Sisipkan tabel baru")+rbBig("✕","Hapus tabel","tbOp('tblD')","x","Hapus seluruh tabel di kursor"),"Tabel")}
+ ${rbGrp(rbBtn("+ Atas","tbOp('rowA')")+rbBtn("+ Bawah","tbOp('rowB')")+`<span class=rbrk></span>`+rbBtn("Hapus baris","tbOp('rowD')","rsm x"),"Baris")}
+ ${rbGrp(rbBtn("+ Kiri","tbOp('colL')")+rbBtn("+ Kanan","tbOp('colR')")+`<span class=rbrk></span>`+rbBtn("Hapus kolom","tbOp('colD')","rsm x"),"Kolom")}
+ ${rbGrp(`<select onchange="insField(this)" title="Sisipkan data otomatis dari Bank Data" style="max-width:200px"><option value="">Sisipkan data…</option>${opts}</select>`,"Data Bank Data")}
+ </div>`}
+
+function rbDesign(){
+ const tk=tab,ts=S.t[tk],c=pgCfg(tk,CUR);
+ let tg="";
+ if(ts){tg=`<span class=gl>${tk=="UND-REV"?"Tgl surat":"Tanggal"}</span><input type=date value="${ts.tgl}" onchange="setDate('${tk}',this.value)">`;
+  if(tk=="UND-REV")tg+=`<span class=rbrk></span><span class=gl>Tgl acara</span><input type=date value="${ts.acara}" onchange="S.t['UND-REV'].acara=this.value;refresh($('#pg'));sv()">`}
+ return `<div class="rp" data-p="design">
+ ${rbGrp(`<span class=gl>Font dasar</span>${rbNum("pg_fs",c.fs,"pgSet('fs',this.value)",60,"Ukuran huruf dasar seluruh dokumen (pt)")}<span class=gl>pt</span>`,"Dokumen")}
+ ${ts?rbGrp(tg,"Tanggal"):""}
+ ${rbGrp(rbBig("⟲","Reset template","resetDoc()","x","Kembalikan dokumen ini ke template awal"),"Template")}
+ </div>`}
+
+function rbLayout(){
+ const c=pgCfg(tab,CUR),sz=Object.keys(PGSIZE).map(k=>`<option value=${k} ${c.sz==k?"selected":""}>${PGSIZE[k][0]}</option>`).join(""),pm=Object.keys(PGMAR).map(k=>`<option value=${k}>${PGMAR[k][0]}</option>`).join("");
+ return `<div class="rp" data-p="layout">
+ ${rbGrp(`<span class=gl>Ukuran</span><select onchange="pgSet('sz',this.value)" title="Ukuran kertas">${sz}</select><span class=rbrk></span><span class=gl>Orientasi</span><select onchange="pgSet('or',this.value)" title="Orientasi halaman"><option value=P ${c.or=="P"?"selected":""}>Portrait</option><option value=L ${c.or=="L"?"selected":""}>Landscape</option></select>`,"Kertas")}
+ ${rbGrp(`<select onchange="pgPreset(this.value);this.value=''" title="Preset margin"><option value="">Preset margin…</option>${pm}</select>${rbBtn("Reset","pgReset()","rsm","Kembalikan pengaturan halaman bawaan")}<span class=rbrk></span>`
+   +`<span class=gl>Atas</span>${rbNum("pg_mt",c.mt,"pgSet('mt',this.value)",54)}<span class=gl>Bawah</span>${rbNum("pg_mb",c.mb,"pgSet('mb',this.value)",54)}<span class=rbrk></span>`
+   +`<span class=gl>Kiri</span>${rbNum("pg_ml",c.ml,"pgSet('ml',this.value)",54)}<span class=gl>Kanan</span>${rbNum("pg_mr",c.mr,"pgSet('mr',this.value)",54)}`,"Margin (mm)")}
+ </div>`}
+
+function toolbar(){
+ if(!RB_TABS.some(t=>t[0]==RB_TAB))RB_TAB="home";
+ return `<div id="tbar" class="rb noprint${TB_MIN?" min":""}">
+ <div class=rtabs>${RB_TABS.map(t=>`<button type=button class="rt${t[0]==RB_TAB?" on":""}" data-t="${t[0]}" ${_nd} onclick="rbTab('${t[0]}')" ondblclick="tbToggle()" title="Klik dua kali untuk menyembunyikan/menampilkan toolbar">${t[1]}</button>`).join("")}<span class=rsp></span>
+  <button type=button class=rprint ${_nd} onclick="print()" title="Cetak dokumen">🖨 Cetak</button>
+  <button type=button class=rexp ${_nd} onclick="tbToggle()" title="Tampilkan toolbar">▼</button></div>
+ <div class=rbody>${rbHome()}${rbInsert()}${rbDesign()}${rbLayout()}
+  <button type=button class=rcol ${_nd} onclick="tbToggle()" title="Sembunyikan (minimize) toolbar">▲</button></div>
+ </div>
+ <p class=hint>Klik langsung pada kertas untuk mengedit. Gunakan tab <b>Home</b> (font &amp; paragraf), <b>Insert</b> (tabel &amp; data), <b>Design</b> (tanggal &amp; template), <b>Layout</b> (kertas &amp; margin). Teks <span class=fld style="background:rgba(11,92,171,.12);padding:0 3px;border-radius:2px">berlatar biru</span> otomatis mengikuti Bank Data (klik dua kali untuk melepasnya). Letakkan kursor di sel tabel lalu pakai Insert → Baris / Kolom.</p>`}
+
+function rbPaint(){
+ document.querySelectorAll("#tbar .rt").forEach(b=>b.classList.toggle("on",b.dataset.t==RB_TAB));
+ document.querySelectorAll("#tbar .rp").forEach(p=>p.classList.toggle("on",p.dataset.p==RB_TAB))}
+function rbTab(t){
+ if(TB_MIN){TB_MIN=false;lsSet("kk_tbmin","0")}
+ RB_TAB=t;try{localStorage.setItem("kk_rbtab",t)}catch(e){}
+ tbApply()}
+function tbApply(){
+ const o=document.getElementById("tbtog");if(o)o.remove();   /* tombol mengambang lama dihapus */
+ const t=document.getElementById("tbar");if(!t)return;
+ t.classList.toggle("min",!!TB_MIN);rbPaint()}
+function tbToggle(){TB_MIN=!TB_MIN;lsSet("kk_tbmin",TB_MIN?"1":"0");tbApply()}
+tbApply();
+if(typeof tab!="undefined"&&document.getElementById("pg"))render();
+</script>
+</body></html>
