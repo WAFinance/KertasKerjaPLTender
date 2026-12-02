@@ -332,7 +332,7 @@ const intro=()=>`Pada hari ini <b>${F("t.hari")}</b> tanggal <b>${F("t.tg")}</b>
 
 /* ===== template dokumen ===== */
 let DOC={
-"UND-REV":()=>`${kop()}<table class=k><tr><td width=70>Nomor</td><td>: ${F("t.no")}</td><td class=r>Surakarta, ${F("t.tg")}</td></tr><tr><td>Lampiran</td><td>: 1 (Satu) Berkas</td><td class=r>Kepada Yth :</td></tr><tr><td>Perihal</td><td>: Undangan Reviu Persiapan Pengadaan<br>&nbsp; Paket ${F("b.paket")}</td><td class=r>PPK ${F("b.satker")}<br>di - Tempat</td></tr></table>
+"UND-REV":()=>`${kop()}<table class=k style="table-layout:fixed;width:100%"><colgroup><col style="width:16%"><col style="width:47%"><col style="width:37%"></colgroup><tr><td>Nomor</td><td>: ${F("t.no")}</td><td class=r>Surakarta, ${F("t.tg")}</td></tr><tr><td>Lampiran</td><td>: 1 (Satu) Berkas</td><td class=r>Kepada Yth :</td></tr><tr><td>Perihal</td><td>: Undangan Reviu Persiapan Pengadaan<br>&nbsp; Paket ${F("b.paket")}</td><td class=r>PPK ${F("b.satker")}<br>di - Tempat</td></tr></table>
 <p>Dengan hormat,<br>Berdasarkan : 1. Perpres Nomor 16 Tahun 2018 beserta perubahannya; dan 2. Peraturan LKPP Nomor 12 Tahun 2021.</p><p>Diharapkan kehadirannya pada :</p>
 ${kv([["Hari / Tanggal",`${F("acara")}`],["Pukul",F("t.jam")],["Acara","Reviu Dokumen Persiapan Pengadaan"],["Dokumen yang dibawa","1. Spesifikasi Teknis/KAK; 2. Dokumen HPS; 3. Rancangan Kontrak/SPK; 4. Dokumen Anggaran Belanja (DPA)."],["Tempat","Bagian Pengadaan Barang / Jasa Sekretariat (Lt. III) Komplek Balaikota Surakarta"]])}
 <p>Demikian disampaikan, atas kehadirannya diucapkan terima kasih.</p>${ttdPP()}`,
@@ -515,7 +515,7 @@ function cmd(c,v){restore();document.execCommand(c,false,v);capture()}
 function insField(sel){const v=sel.value;if(!v)return;restore();document.execCommand("insertHTML",false,`<span class="fld" data-f="${v}" contenteditable="false">${E(fv(v,$("#pg").dataset.doc))}</span>&nbsp;`);sel.value="";capture()}
 function setDate(k,v){S.t[k].tgl=v;refresh($("#pg"));sv()}
 function resetDoc(){if(!confirm("Kembalikan dokumen ini ke template awal? Semua perubahan teks pada dokumen ini akan hilang."))return;delete S.ed[CUR];sv();render()}
-function capture(){const pg=$("#pg");if(!pg)return;clearTimeout(capture.t);capture.t=setTimeout(()=>{const c=pg.cloneNode(true);c.querySelectorAll("[data-comp]").forEach(x=>x.innerHTML="");c.querySelectorAll("img[data-logo]").forEach(i=>i.removeAttribute("src"));c.querySelectorAll(".cur").forEach(x=>x.classList.remove("cur"));S.ed[pg.dataset.doc]=c.innerHTML;sv();const b=$("#edtag");if(b)b.hidden=false},300)}
+/* capture() & capNow() didefinisikan di BAGIAN 6 */
 function mount(){
  const pg=$("#pg");if(!pg)return;
  pg.querySelectorAll("img[data-logo]").forEach(i=>i.src=LOGO);
@@ -1299,7 +1299,7 @@ async function doForce(e){e.preventDefault();const pw=document.getElementById("n
  if(!pwOK(pw))return showAuth("force","Password minimal 8 karakter dan mengandung huruf serta angka."),false;
  if(pw!=pw2)return showAuth("force","Ulangi password tidak sama."),false;
  const u=USERS[PEND];u.salt=rnd(8);u.hash=hashPw(pw,u.salt);u.mustChange=false;await userSave(PEND);await enter(PEND);return false}
-function logout(){if(AUTH)AUTH.signOut();localStorage.removeItem(SES_KEY);CURU=null;showAuth("login")}
+function logout(){syncReset();SYNC.projAt=0;PROJ=[];if(AUTH)AUTH.signOut();localStorage.removeItem(SES_KEY);CURU=null;showAuth("login")}
 function chooseMode(){showDash()}
 function adminFromMode(){startMode(localStorage.getItem("kk_mode")||"PL",true)}
 async function startMode(m,toAdmin){applyMode(m);localStorage.setItem("kk_mode",m);document.body.classList.remove("noapp");$("#auth").classList.remove("on");$("#auth").innerHTML="";await load();if(toAdmin)go("admin")}
@@ -1313,7 +1313,7 @@ function adminView(){
  const row=(u,acts)=>`<tr><td><b>${E(u.u)}</b><br><small>${E(u.nama)}</small></td><td>${E(u.nip||"—")}<br><small>${E(u.instansi||"")}</small></td><td>${E(u.email||"")}<br><small>${E(u.hp||"")}</small></td><td><small>${fdt(u.created)}</small></td><td><span class="tag ${u.status=="active"?"":"warn"}">${ST[u.status]||u.status}${u.role=="admin"?" · Admin":""}</span></td><td style="white-space:nowrap">${acts}</td></tr>`;
  const head=`<tr><th>Username / Nama</th><th>NIP / Instansi</th><th>Email / HP</th><th>Dibuat</th><th>Status</th><th>Aksi</th></tr>`;
  return `<div class=crumb>Beranda / Administrator</div><div class=ptitle><h2>Kelola Akun Pengguna</h2><span class=badge>${AUTH?"Terhubung ke Firebase — akun & data tersinkron di semua perangkat":"Mode lokal: akun hanya tersimpan di browser ini"}</span></div><div id=admMsg></div>${AUTH?`<div class=card><h3>Setup Database (Firestore)</h3><div class=bd><p class=badge>Membuat dokumen <b>meta/app</b> dan memeriksa semua koleksi (<b>users, usernames, projects, paket, tender</b>) beserta izin tulis/bacanya. Koleksi lain terbentuk otomatis saat data pertama disimpan.</p><button class=btn onclick="FB.setupRun()">Jalankan / cek setup</button><pre id=setupBox style="white-space:pre-wrap;margin-top:10px;font-size:12.5px"></pre></div></div>`:""}
-<div class=card><h3>Pengajuan akun menunggu persetujuan (${pend.length})</h3><div class=bd style="overflow:auto">${pend.length?`<table class=tb>${head}${pend.map(u=>row(u,`<button class=btn onclick="admSet('${u.u}','active')">Setujui</button> <button class="btn d" onclick="admSet('${u.u}','rejected')">Tolak</button>`)).join("")}</table>`:`<p class=badge>Tidak ada pengajuan baru.</p>`}</div></div>
+${AUTH?adminBackupCard():""}<div class=card><h3>Pengajuan akun menunggu persetujuan (${pend.length})</h3><div class=bd style="overflow:auto">${pend.length?`<table class=tb>${head}${pend.map(u=>row(u,`<button class=btn onclick="admSet('${u.u}','active')">Setujui</button> <button class="btn d" onclick="admSet('${u.u}','rejected')">Tolak</button>`)).join("")}</table>`:`<p class=badge>Tidak ada pengajuan baru.</p>`}</div></div>
 <div class=card><h3>Permintaan reset password (${rs.length})</h3><div class=bd style="overflow:auto">${rs.length?`<table class=tb>${head}${rs.map(u=>row(u,`<button class="btn o" onclick="admReset('${u.u}')">${AUTH?"Kirim email reset":"Buat password sementara"}</button>`)).join("")}</table>`:`<p class=badge>Tidak ada permintaan.</p>`}</div></div>
 <div class=card><h3>Semua akun (${L.length})</h3><div class=bd style="overflow:auto"><table class=tb>${head}${L.map(u=>row(u,u.u==CURU.u?`<small>(akun Anda)</small>`:`${u.status=="active"?`<button class="btn o" onclick="admSet('${u.u}','disabled')">Nonaktifkan</button>`:`<button class="btn o" onclick="admSet('${u.u}','active')">Aktifkan</button>`} <button class="btn o" onclick="admReset('${u.u}')">${AUTH?"Email reset":"Reset password"}</button> <button class="btn d" onclick="admDel('${u.u}')">Hapus</button>`)).join("")}</table></div></div>`}
 async function admSet(id,st){if(AUTH)return FB.admSet(id,st);const u=USERS[id];if(!u||!isAdmin())return;u.status=st;if(st=="active"){u.approvedBy=CURU.u;u.approvedAt=Date.now()}await userSave(id);go("admin")}
@@ -1332,7 +1332,7 @@ async function chgPw(){if(AUTH)return FB.chgPw();const u=CURU,o=gv("a_old"),n=do
 
 /* ---------- topbar, sidebar, render, bank data (mengikuti mode) ---------- */
 function topbar(){const P=PROF(),pend=isAdmin()?Object.values(USERS).filter(u=>u.status=="pending"||u.resetReq).length:0;
- $("#top").innerHTML=`<button onclick="togSide()" title="Menu">☰</button><img class=lg src="${LOGO}" alt="Logo Pemerintah Kota Surakarta"><div class=tt><b>Kertas Kerja ${P.title}</b><small>${P.sub}</small></div><span class=sp></span>${INPROJ?`<span class=chip title="${E(S.b.paket)}">${E(S.b.spse)} · ${E(S.b.paket)}</span>`:""}<button onclick="go('akun')" title="Akun saya">👤 ${E(CURU?CURU.u:"")}</button>${isAdmin()?`<button onclick="go('admin')">🛡 Admin${pend?` <span class=tag warn style="background:#fef3c7;color:#92400e">${pend}</span>`:""}</button>`:""}<button onclick="toDash()" title="Kembali ke daftar proyek">◀ Dashboard</button><button onclick="togTheme()">${document.documentElement.dataset.theme=="dark"?"☀ Terang":"🌙 Gelap"}</button><button onclick="logout()">Keluar</button>`}
+ $("#top").innerHTML=`<button onclick="togSide()" title="Menu">☰</button><img class=lg src="${LOGO}" alt="Logo Pemerintah Kota Surakarta"><div class=tt><b>Kertas Kerja ${P.title}</b><small>${P.sub}</small></div><span class=sp></span>${INPROJ?`<span class=chip title="${E(S.b.paket)}">${E(S.b.spse)} · ${E(S.b.paket)}</span>`:""}<button onclick="go('akun')" title="Akun saya">👤 ${E(CURU?CURU.u:"")}</button>${isAdmin()?`<button onclick="go('admin')">🛡 Admin${pend?` <span class=tag warn style="background:#fef3c7;color:#92400e">${pend}</span>`:""}</button>`:""}${INPROJ?`<button onclick="syncFlush('manual')" title="Simpan &amp; sinkronkan ke Cloud sekarang">💾 Simpan</button>`:""}<button onclick="toDash()" title="Kembali ke daftar proyek">◀ Dashboard</button><button onclick="togTheme()">${document.documentElement.dataset.theme=="dark"?"☀ Terang":"🌙 Gelap"}</button><button onclick="logout()">Keluar</button>`}
 function side(){if(!INPROJ){$("#side").innerHTML=`<div class=grp>Menu</div><button class=t onclick="toDash()"><span class=n>◀</span><span>Dashboard Proyek</span></button>${isAdmin()?`<button class="t ${tab=="admin"?"on":""}" onclick="go('admin')"><span class=n>🛡</span><span>Kelola Akun</span></button>`:""}<button class="t ${tab=="akun"?"on":""}" onclick="go('akun')"><span class=n>👤</span><span>Akun Saya</span></button>`;return}
  const GC=["#3b82f6","#14b8a6","#f59e0b","#8b5cf6","#ec4899","#22c55e"];
  $("#side").innerHTML=NAV.map(([g,a],gi)=>{const c=GC[gi%GC.length];return `<div class=grp style="--gc:${c}">${g}</div>`+a.map(([k,l,n])=>`<button class="t ${n=="sub"?"sub":""} ${k==tab?"on":""}" style="--gc:${c}" onclick="go('${k}')">${n=="sub"?"↳":`<span class=n>${n}</span>`}<span>${l}</span></button>`).join("")}).join("")+`<div class=foot><label>Proyek</label><div class=pn id=sideProj>${E(S.b.paket||"(Belum ada nama paket)")}</div>${AUTH?"":`<div style="margin-top:8px" class=badge id=st>Mode lokal (belum ada config Firebase)</div>`}</div>`}
@@ -1422,6 +1422,7 @@ function dashDraw(){
  const avg=all.length?Math.round(all.reduce((s,p)=>s+(p.done||0),0)/all.length):0,top=[...all].sort((x,y)=>y.hps-x.hps).slice(0,5),mx=top[0]?top[0].hps||1:1;
  a.innerHTML=`<div class=dwrap>
 <div class=dtop><img src="${LOGO}" alt="Logo"><div><b>Dashboard Proyek</b><small>Kertas Kerja Pengadaan · BPBJ Kota Surakarta · v4</small></div><span class=sp></span>
+<button class="btn o" onclick="userExport()" title="Unduh cadangan semua paket saya (JSON)">⬇ Export JSON</button><button class="btn o" onclick="userImportPick()" title="Pulihkan paket dari file cadangan JSON">⬆ Import JSON</button><input type=file id=impf accept=".json,application/json" hidden onchange="userImport(this)">
 <button class="btn o" onclick="openShell('akun')">👤 ${E(CURU.u)}</button>${isAdmin()?`<button class="btn o" onclick="openShell('admin')">🛡 Admin</button>`:""}<button class="btn o" onclick="logout()">Keluar</button></div>
 <div class=dscroll><div class=dstats><div class=st><small>Total Proyek</small><b>${all.length}</b></div><div class=st><small>Pengadaan Langsung</small><b>${pl}</b></div><div class=st><small>Tender</small><b>${tn}</b></div><div class=st><small>Total Nilai HPS</small><b style="font-size:17px">${rpS(hps)}</b></div><div class=st><small>Diubah 7 hari terakhir</small><b>${wk}</b></div><div class=st><small>Rata-rata kelengkapan data</small><b>${avg}%</b></div></div>
 ${top.length?`<div class=dpanel><h3>Nilai HPS — 5 proyek terbesar</h3>${top.map(p=>`<div class=hb><span title="${E(p.name)}">${E(p.name)}</span><div><i class="${p.type}" style="width:${Math.max(2,(p.hps||0)/mx*100)}%"></i></div><em>${rpS(p.hps)}</em></div>`).join("")}</div>`:""}
@@ -1548,6 +1549,276 @@ const FB={
   if(!pwOK(n))return say("Password baru minimal 8 karakter dan mengandung huruf serta angka.");if(n!=n2)return say("Ulangi password baru tidak sama.");
   try{const cu=AUTH.currentUser;await cu.reauthenticateWithCredential(firebase.auth.EmailAuthProvider.credential(cu.email,o));await cu.updatePassword(n);say("Password berhasil diganti.","ok")}catch(x){say(fbErr(x))}}
 };
+/* =====================================================================
+   BAGIAN 6 — Sinkronisasi hemat kuota Firestore (debounce + dirty flag),
+   cache offline, proteksi ukuran dokumen, backup/export/import.
+   Fungsi di bagian ini menggantikan definisi lama dengan nama yang sama
+   (sv, saveNow, loadData, projLoad, projBackfill, delProj, openProject,
+   createProject, dupProj, toDash, showDash, capture).
+   ===================================================================== */
+var SYNC={dirty:false,rev:0,t:null,lt:null,busy:false,again:false,st:"idle",at:0,kb:0,x:"",metaAt:{},metaKey:{},warned:{},projAt:0};
+var WARN_B=800000,BLOCK_B=1040000,IMG_MAX=100000,DEBOUNCE=4000,PROJ_TTL=120000,ADMIN_CAP=350e6;
+var PERSIST_P=Promise.resolve(false),CACHE_OK=false;
+const jsz=s=>new Blob([s]).size;
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+function lsGet(k,def){try{const v=localStorage.getItem(k);return v?JSON.parse(v):def}catch(e){return def}}
+function lsSet(k,v){try{localStorage.setItem(k,typeof v=="string"?v:JSON.stringify(v));return true}catch(e){return false}}
+function lsDel(k){try{localStorage.removeItem(k)}catch(e){}}
+const uidK=()=>CURU?(CURU.uid||CURU.u):"x";
+const draftK=(type,id)=>"kk_draft_"+uidK()+"_"+type+"_"+id;
+const seenGet=()=>lsGet("kk_seen_"+uidK(),{});
+function seenSet(id,ts){const m=seenGet();m[id]=ts;lsSet("kk_seen_"+uidK(),m)}
+const uRef=uid=>db.collection("users").doc(uid||CURU.uid);
+const collOf=type=>type=="TN"?"tender":"paket";
+const stamp=()=>{const d=new Date(),p=n=>String(n).padStart(2,"0");return d.getFullYear()+p(d.getMonth()+1)+p(d.getDate())+"-"+p(d.getHours())+p(d.getMinutes())};
+
+/* ---------- proteksi gambar Base64 besar & ukuran dokumen ---------- */
+function stripImgs(html){let n=0;const out=String(html).replace(/<img\b[^>]*>/gi,m=>{if(/data-logo/i.test(m))return m;const s=m.match(/src\s*=\s*["']?(data:[^"'\s>]*)/i);if(s&&s[1].length>IMG_MAX){n++;return""}return m});return[out,n]}
+function sanitizeData(d){let n=0;if(d&&d.ed)for(const k in d.ed){if(typeof d.ed[k]=="string"&&d.ed[k].indexOf("data:")>=0){const r=stripImgs(d.ed[k]);if(r[1]){d.ed[k]=r[0];n+=r[1]}}}return n}
+
+/* ---------- editor: tangkap isi kertas (dipecah agar bisa dipaksa saat tab ditutup) ---------- */
+function capNow(){capture.t=0;const pg=$("#pg");if(!pg)return;
+ const live=[...pg.querySelectorAll("img")],c=pg.cloneNode(true),cl=[...c.querySelectorAll("img")];let big=0;
+ live.forEach((im,i)=>{if(im.hasAttribute("data-logo"))return;const s=im.getAttribute("src")||"";if(s.startsWith("data:")&&s.length>IMG_MAX){im.remove();if(cl[i])cl[i].remove();big++}});
+ c.querySelectorAll("[data-comp]").forEach(x=>x.innerHTML="");c.querySelectorAll("img[data-logo]").forEach(i=>i.removeAttribute("src"));c.querySelectorAll(".cur").forEach(x=>x.classList.remove("cur"));
+ S.ed[pg.dataset.doc]=c.innerHTML;
+ if(big)toast("Gambar Base64 > "+Math.round(IMG_MAX/1000)+" KB tidak disimpan. Perkecil gambar lalu sisipkan kembali.");
+ sv();const b=$("#edtag");if(b)b.hidden=false}
+function capture(){const pg=$("#pg");if(!pg)return;clearTimeout(capture.t);capture.t=setTimeout(capNow,300)}
+
+/* ---------- indikator status sinkronisasi (memakai badge #st2 / #st yang sudah ada) ---------- */
+function setSyncStatus(k,x){SYNC.st=k;SYNC.x=x||"";syncPaint()}
+function syncPaint(){
+ const tm=()=>new Date(SYNC.at||Date.now()).toLocaleTimeString("id-ID"),big=SYNC.kb>800?" · "+SYNC.kb+" KB (mendekati batas 1 MiB)":"";
+ const T={local:AUTH?"Tersimpan lokal · menunggu sinkronisasi":"Tersimpan lokal",saved:"Tersimpan lokal "+tm(),sync:"Menyinkronkan ke Cloud…",cloud:"Tersinkronisasi ke Cloud "+tm()+big,
+  offline:"Offline — tersimpan lokal, disinkronkan saat online",err:"Gagal sinkron — tersimpan lokal"+(SYNC.x?": "+SYNC.x:"")};
+ const t=T[SYNC.st];if(!t)return;["st2","st"].forEach(id=>{const e=document.getElementById(id);if(e){e.textContent=t;e.title=SYNC.x||""}})}
+var _render0=render;render=function(){_render0.apply(this,arguments);syncPaint()};
+
+/* ---------- Debounced auto-save + dirty flag ---------- */
+function draftSave(){if(!INPROJ)return;lsSet(draftK(MODE,pid),{ts:Date.now(),dirty:true,type:MODE,id:pid,d:S})}
+function sv(){if(!INPROJ)return;SYNC.dirty=true;SYNC.rev++;setSyncStatus("local");
+ clearTimeout(SYNC.lt);SYNC.lt=setTimeout(draftSave,250);            /* localStorage hampir instan */
+ clearTimeout(SYNC.t);SYNC.t=setTimeout(()=>syncFlush("auto"),AUTH?DEBOUNCE:600)}   /* Firestore: 4 detik setelah berhenti mengetik */
+function syncReset(){SYNC.dirty=false;SYNC.rev=0;SYNC.busy=false;SYNC.again=false;clearTimeout(SYNC.t);clearTimeout(SYNC.lt)}
+function progressOf(b,P){let t=0,f=0;P.FIELDS.forEach(([g,fs])=>fs.forEach(([k])=>{t++;const v=b[k];if(v!==""&&v!=null&&v!==0)f++}));return t?Math.round(f/t*100):0}
+function metaOf(type,d,extra){const b=(d&&d.b)||{},P=type=="TN"?TN_P:PL_P;
+ return{type,jenis:b.jenis||"",tgl:tglPaket(d&&d.t),name:b.paket||"(Tanpa nama)",kode:b.spse||"",satker:b.satker||"",hps:+b.hps||0,pagu:+b.pagu||0,ta:b.ta||"",pp:b.pp||"",done:progressOf(b,P),updated:Date.now(),bf:1,...(extra||{})}}
+const metaKey=m=>[m.name,m.jenis,m.tgl,m.kode,m.satker,m.hps,m.pagu,m.ta,m.pp,m.done].join("|");
+function metaLocal(id,m){const L=lsGet(PK(),[]),i=L.findIndex(p=>p.id==id);if(i>=0)L[i]={...L[i],...m};else L.push({id,created:Date.now(),...m});lsSet(PK(),L)}
+function projPut(id,m){const i=PROJ.findIndex(p=>p.id==id);if(i>=0)Object.assign(PROJ[i],m);else PROJ.push({id,created:m.updated,...m})}
+
+async function syncFlush(why,extra){
+ clearTimeout(SYNC.t);if(!INPROJ)return;
+ if(!SYNC.dirty&&!extra){if(why=="manual")toast("Tidak ada perubahan untuk disimpan");return}
+ if(SYNC.busy){SYNC.again=true;return}
+ const type=MODE,id=pid,rev=SYNC.rev,snap=JSON.parse(JSON.stringify(S)),nImg=sanitizeData(snap);
+ if(nImg)toast(nImg+" gambar Base64 besar (> "+Math.round(IMG_MAX/1000)+" KB) tidak ikut disimpan.");
+ const ts=Date.now();snap._u=ts;const bytes=jsz(JSON.stringify(snap));SYNC.kb=Math.round(bytes/1024);
+ clearTimeout(SYNC.lt);draftSave();
+ if(bytes>=BLOCK_B){setSyncStatus("err","dokumen "+SYNC.kb+" KB melebihi batas 1 MiB");
+  if(!SYNC.warned[id+"b"]){SYNC.warned[id+"b"]=1;alert("Ukuran dokumen "+SYNC.kb+" KB melebihi batas Firestore (1 MiB), sehingga tidak dapat disimpan ke Cloud. Perubahan tetap aman di browser ini. Kurangi isi dokumen yang diedit (teks/tabel berlebih) atau pecah menjadi paket lain.")}return}
+ if(bytes>WARN_B&&!SYNC.warned[id]){SYNC.warned[id]=1;toast("Peringatan: ukuran dokumen "+SYNC.kb+" KB mendekati batas Firestore (1 MiB).")}
+ if(!AUTH){const ok=lsSet(LSK(),JSON.stringify(snap));const m=metaOf(type,snap,{...extra,bytes});metaLocal(id,m);projPut(id,m);
+  if(rev==SYNC.rev){SYNC.dirty=false;lsDel(draftK(type,id))}SYNC.at=ts;setSyncStatus(ok?"saved":"err","penyimpanan browser penuh");return}
+ if(navigator.onLine===false){setSyncStatus("offline");return}
+ const now=Date.now(),mk=metaOf(type,snap,{...extra,updated:ts,bytes}),needMeta=!!extra||why!="auto"||now-(SYNC.metaAt[id]||0)>30000||metaKey(mk)!=SYNC.metaKey[id];
+ SYNC.busy=true;setSyncStatus("sync");
+ try{
+  const u=uRef(),b=db.batch();b.set(u.collection(collOf(type)).doc(id),snap);
+  if(needMeta)b.set(u.collection("projects").doc(id),mk,{merge:true});
+  await Promise.race([b.commit(),new Promise((_,rj)=>setTimeout(()=>rj({code:"timeout"}),25000))]);
+  if(needMeta){SYNC.metaAt[id]=now;SYNC.metaKey[id]=metaKey(mk);projPut(id,mk);seenSet(id,ts)}
+  SYNC.at=ts;
+  if(rev==SYNC.rev){SYNC.dirty=false;lsDel(draftK(type,id));setSyncStatus("cloud")}else{setSyncStatus("local");SYNC.again=true}
+ }catch(e){
+  if(e&&e.code=="timeout")setSyncStatus("offline");else setSyncStatus("err",fbErr(e));
+  clearTimeout(SYNC.t);SYNC.t=setTimeout(()=>syncFlush("auto"),30000);
+ }finally{SYNC.busy=false;if(SYNC.again){SYNC.again=false;clearTimeout(SYNC.t);SYNC.t=setTimeout(()=>syncFlush("auto"),DEBOUNCE)}}
+}
+async function saveNow(extra){clearTimeout(SYNC.lt);if(capture.t){clearTimeout(capture.t);capNow()}if(!INPROJ&&!extra)return;
+ if(extra)SYNC.dirty=true;let n=0;while(SYNC.busy&&n++<300)await sleep(100);await syncFlush("force",extra)}
+addEventListener("online",()=>{if(SYNC.dirty)syncFlush("online")});
+addEventListener("beforeunload",()=>{if(capture.t){clearTimeout(capture.t);capNow()}if(SYNC.dirty&&INPROJ){clearTimeout(SYNC.lt);draftSave();try{syncFlush("unload")}catch(e){}}});
+document.addEventListener("visibilitychange",()=>{if(document.hidden&&SYNC.dirty&&INPROJ){if(capture.t){clearTimeout(capture.t);capNow()}clearTimeout(SYNC.lt);draftSave();syncFlush("hide")}});
+
+/* ---------- membaca dokumen penuh: cache-first bila cache masih mutakhir ---------- */
+async function fetchFull(type,id,metaUpd){
+ await PERSIST_P;const ref=uRef().collection(collOf(type)).doc(id),seen=seenGet();
+ if(CACHE_OK&&metaUpd){try{const c=await ref.get({source:"cache"});if(c.exists){const d=c.data();if(((d&&d._u)||seen[id]||0)>=metaUpd)return d}}catch(e){}}
+ const s=await ref.get();if(!s.exists)return null;const d=s.data();seenSet(id,Math.max(metaUpd||0,d._u||0)||Date.now());return d}
+async function loadData(){let d=null,rec=false;
+ try{
+  if(AUTH){const m=PROJ.find(p=>p.id==pid);d=await fetchFull(MODE,pid,m&&m.updated)}
+  else{const s=localStorage.getItem(LSK())||localStorage.getItem(PROF().ls+pid);if(s)d=JSON.parse(s)}
+  const dr=lsGet(draftK(MODE,pid),null);   /* pulihkan draf lokal yang belum sempat tersinkron */
+  if(dr&&dr.dirty&&dr.d&&dr.d.b&&(!d||dr.ts>(d._u||0))){d=dr.d;rec=true}
+  if(d)mergeState(d)}catch(e){console.warn(e)}
+ if(rec){SYNC.dirty=true;SYNC.rev++;toast("Perubahan lokal yang belum tersinkron dipulihkan.");clearTimeout(SYNC.t);SYNC.t=setTimeout(()=>syncFlush("auto"),1500)}}
+
+/* ---------- daftar proyek (metadata ringkas) dengan sinkronisasi delta ---------- */
+async function projLoad(force){
+ PROJ=[];
+ if(!AUTH){PROJ=JSON.parse(localStorage.getItem(PK())||"[]");if(!PROJ.length)projDiscoverLocal();await projBackfill();SYNC.projAt=Date.now();return}
+ await PERSIST_P;
+ const ck="kk_pj_"+CURU.uid,c=force?null:lsGet(ck,null),col=uRef().collection("projects"),map={};let mx=0,at=Date.now();
+ if(c&&c.v==2&&Array.isArray(c.list)&&c.at&&Date.now()-c.at<864e5){
+  at=c.at;c.list.forEach(p=>{map[p.id]=p;mx=Math.max(mx,p.updated||0)});
+  const s=await col.where("updated",">",Math.max(0,mx-600000)).get();s.forEach(d=>{map[d.id]={id:d.id,...d.data()}})}   /* hanya dokumen yang berubah */
+ else{const s=await col.get();s.forEach(d=>{map[d.id]={id:d.id,...d.data()}})}
+ PROJ=Object.values(map).filter(p=>!p.deleted);
+ if(!PROJ.length&&!lsGet("kk_disc_"+CURU.uid,0)){await projDiscover();lsSet("kk_disc_"+CURU.uid,1);PROJ.forEach(p=>map[p.id]=p)}
+ await projBackfill();
+ lsSet(ck,{v:2,at,list:Object.values(map)});SYNC.projAt=Date.now()}
+async function projBackfill(){ /* proyek lama tanpa jenis/tanggal: dilengkapi SEKALI saja (penanda bf) */
+ let ch=false;
+ for(const p of PROJ){if(p.bf||(p.jenis&&p.tgl!==undefined))continue;let d=null;
+  try{if(AUTH)d=await fetchFull(p.type,p.id,p.updated);else{const r=localStorage.getItem(lsKey(p.type,p.id))||localStorage.getItem((p.type=="TN"?"tn_":"pl_")+p.id);if(r)d=JSON.parse(r)}}catch(e){}
+  p.bf=1;ch=true;if(d&&d.b){p.jenis=d.b.jenis||"";p.tgl=tglPaket(d.t);p.pp=d.b.pp||""}
+  try{if(AUTH)await uRef().collection("projects").doc(p.id).set({jenis:p.jenis||"",tgl:p.tgl||"",pp:p.pp||"",bf:1},{merge:true})}catch(e){}}
+ if(!AUTH&&ch)localStorage.setItem(PK(),JSON.stringify(PROJ))}
+async function flushDrafts(){ /* kirim draf lokal yang tertinggal (mis. tab ditutup saat offline) */
+ if(!AUTH||navigator.onLine===false)return;const pre="kk_draft_"+uidK()+"_",keys=[];
+ for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k&&k.startsWith(pre))keys.push(k)}
+ for(const k of keys){const dr=lsGet(k,null);if(!dr||!dr.dirty||!dr.d||!dr.d.b){lsDel(k);continue}
+  if(INPROJ&&dr.id==pid&&dr.type==MODE)continue;
+  const m=PROJ.find(p=>p.id==dr.id);if(m&&dr.ts<(m.updated||0)){lsDel(k);continue}   /* draf lebih lama dari data Cloud */
+  try{const d=JSON.parse(JSON.stringify(dr.d));sanitizeData(d);const bytes=jsz(JSON.stringify(d));if(bytes>=BLOCK_B)continue;d._u=dr.ts;
+   const u=uRef(),b=db.batch();b.set(u.collection(collOf(dr.type)).doc(dr.id),d);b.set(u.collection("projects").doc(dr.id),metaOf(dr.type,d,{updated:dr.ts,bytes}),{merge:true});await b.commit();lsDel(k);toast("Perubahan lokal tersinkron: "+(d.b.paket||dr.id))}catch(e){}}}
+
+async function showDash(force){
+ INPROJ=false;document.body.classList.add("noapp");const a=$("#auth");a.className="on dash";
+ if(AUTH&&!force&&SYNC.projAt&&Date.now()-SYNC.projAt<PROJ_TTL&&PROJ.length){dashDraw();return}
+ a.innerHTML=`<div class=dwrap><p class=badge style="padding:60px;text-align:center">Memuat proyek…</p></div>`;
+ try{await projLoad(force===true)}catch(e){a.innerHTML=`<div class=dwrap>${msg(fbErr?fbErr(e):e.message)}<button class=btn onclick=logout()>Keluar</button></div>`;return}
+ dashDraw();flushDrafts()}
+async function openProject(id){const m=PROJ.find(p=>p.id==id);if(!m)return;await saveNow();syncReset();applyMode(m.type);pid=id;S=freshS(PROF());INPROJ=true;enterApp();await load()}
+async function toDash(){await saveNow();INPROJ=false;syncReset();showDash()}
+async function createProject(){const type=gv("np_t"),name=gv("np_n");if(!name)return document.getElementById("np_m").innerHTML=msg("Nama paket wajib diisi.");
+ await saveNow();syncReset();applyMode(type);pid="p"+Date.now().toString(36);S=freshS(PROF());S.b.paket=name;S.b.jenis=gv("np_j")||"PK";if(type=="TN")S.b.kegiatan=name;
+ INPROJ=true;await saveNow({created:Date.now()});document.getElementById("dmodal").remove();enterApp();tab="bank";render()}
+async function dupProj(id){const m=PROJ.find(p=>p.id==id);if(!m)return;await saveNow();syncReset();applyMode(m.type);pid=id;S=freshS(PROF());await loadData();
+ pid="p"+Date.now().toString(36);S.b.paket=(S.b.paket||m.name)+" (Salinan)";INPROJ=true;await saveNow({created:Date.now()});INPROJ=false;syncReset();showDash()}
+async function delProj(id){const m=PROJ.find(p=>p.id==id);if(!m||!confirm('Hapus proyek "'+m.name+'" beserta seluruh datanya? Tindakan ini tidak dapat dibatalkan.'))return;
+ try{
+  if(AUTH){const u=uRef(),b=db.batch(),now=Date.now();b.delete(u.collection(collOf(m.type)).doc(id));
+   b.set(u.collection("projects").doc(id),{deleted:true,type:m.type,name:m.name,updated:now});   /* penanda hapus agar perangkat lain ikut sinkron */
+   await b.commit();const ck="kk_pj_"+CURU.uid,c=lsGet(ck,null);if(c&&c.list){c.list=c.list.map(p=>p.id==id?{id,deleted:true,type:m.type,updated:now}:p);lsSet(ck,c)}}
+  else{localStorage.removeItem(lsKey(m.type,id));localStorage.removeItem((m.type=="TN"?"tn_":"pl_")+id);localStorage.setItem(PK(),JSON.stringify(PROJ.filter(p=>p.id!=id)))}
+  lsDel(draftK(m.type,id));PROJ=PROJ.filter(p=>p.id!=id);dashDraw()}catch(e){alert("Gagal menghapus: "+(fbErr?fbErr(e):e.message))}}
+
+/* ---------- UI bantu: progress modal & unduh file ---------- */
+function progUI(title){let d=document.getElementById("pmodal");if(d)d.remove();d=document.createElement("div");d.className="dmodal";d.id="pmodal";
+ d.innerHTML=`<div class=dbox><h3>${E(title)}</h3><progress id=pgb max=100 value=0 style="width:100%"></progress><p class=badge id=pgt style="margin:8px 0 0">Memulai…</p><div style="margin-top:12px"><button class="btn o" id=pgx>Batalkan</button></div></div>`;
+ document.body.appendChild(d);const o={cancel:false,set(i,n,t){const b=document.getElementById("pgb");if(b){b.max=n||1;b.value=i}const e=document.getElementById("pgt");if(e)e.textContent=t},close(){d.remove()}};
+ document.getElementById("pgx").onclick=()=>{o.cancel=true;const e=document.getElementById("pgt");if(e)e.textContent="Membatalkan…"};return o}
+function dlBlob(name,parts,type){const blob=new Blob(parts,{type}),a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},5000);return blob.size}
+const fmtKB=n=>n>1048576?(n/1048576).toFixed(1)+" MB":Math.round(n/1024)+" KB";
+
+/* ---------- Export / Import untuk pengguna biasa ---------- */
+async function userExport(){
+ if(!PROJ.length)return toast("Belum ada paket untuk diexport");await saveNow();
+ const pu=progUI("Export JSON — cadangan paket saya"),L=[...PROJ],parts=['{"format":"kk-backup","version":2,"scope":"user","exportedAt":'+Date.now()+',"owner":'+JSON.stringify({u:CURU.u,nama:CURU.nama||"",uid:CURU.uid||""})+',"projects":['];let n=0,err=0;
+ for(let i=0;i<L.length;i++){if(pu.cancel)break;const p=L[i];pu.set(i,L.length,"Mengambil "+(i+1)+"/"+L.length+": "+p.name);
+  try{let d;if(AUTH)d=await fetchFull(p.type,p.id,p.updated);else{const r=localStorage.getItem(lsKey(p.type,p.id))||localStorage.getItem((p.type=="TN"?"tn_":"pl_")+p.id);d=r?JSON.parse(r):null}
+   if(!d){err++;continue}parts.push((n?",":"")+JSON.stringify({id:p.id,type:p.type,meta:p,data:d}));n++}catch(e){err++}}
+ if(pu.cancel){pu.close();return toast("Export dibatalkan")}
+ parts.push("]}");const sz=dlBlob("backup-kertas-kerja-"+CURU.u+"-"+stamp()+".json",parts,"application/json");pu.close();
+ toast(n+" paket diexport ("+fmtKB(sz)+")"+(err?" · "+err+" gagal":""))}
+function userImportPick(){const f=document.getElementById("impf");if(f)f.click()}
+async function userImport(inp){
+ const f=inp.files&&inp.files[0];inp.value="";if(!f)return;let j;
+ try{j=JSON.parse(await f.text())}catch(e){return alert("File bukan JSON yang valid.")}
+ let items=[];
+ if(j&&j.format=="kk-backup"&&Array.isArray(j.projects))items=j.projects;
+ else if(j&&j.format=="kk-backup-admin"&&Array.isArray(j.users)){j.users.filter(x=>x.owner&&(x.owner.uid==CURU.uid||x.owner.u==CURU.u)).forEach(x=>items.push(...(x.projects||[])))}
+ else return alert("Format file tidak dikenali (bukan cadangan Kertas Kerja).");
+ items=items.filter(x=>x&&x.id&&(x.type=="PL"||x.type=="TN")&&x.data&&x.data.b);
+ if(!items.length)return alert("Tidak ada paket valid milik akun ini di dalam file.");
+ const ex=new Set(PROJ.map(p=>p.id)),dup=items.filter(x=>ex.has(x.id)).length;
+ if(!confirm("Ditemukan "+items.length+" paket. Lanjutkan impor? (± "+items.length*2+" penulisan Firestore)"))return;
+ const over=dup?confirm(dup+" paket memiliki ID yang sudah ada.\nOK = timpa paket lama.\nBatal = simpan sebagai salinan baru."):false;
+ await saveNow();const pu=progUI("Import JSON — memulihkan paket");let ok=0,skip=[];
+ for(let i=0;i<items.length;i++){if(pu.cancel)break;const x=items[i];pu.set(i,items.length,"Menulis "+(i+1)+"/"+items.length+": "+((x.data.b&&x.data.b.paket)||x.id));
+  try{const isDup=ex.has(x.id),id=(isDup&&!over)?"p"+Date.now().toString(36)+i:x.id,d=JSON.parse(JSON.stringify(x.data));
+   if(isDup&&!over)d.b.paket=(d.b.paket||"")+" (Impor)";sanitizeData(d);const now=Date.now();d._u=now;const bytes=jsz(JSON.stringify(d));
+   if(bytes>=BLOCK_B){skip.push((d.b.paket||id)+" ("+fmtKB(bytes)+")");continue}
+   const m=metaOf(x.type,d,{created:(x.meta&&x.meta.created)||now,updated:now,bytes});
+   if(AUTH){const u=uRef(),b=db.batch();b.set(u.collection(collOf(x.type)).doc(id),d);b.set(u.collection("projects").doc(id),m,{merge:true});await b.commit();seenSet(id,now)}
+   else{lsSet(lsKey(x.type,id),JSON.stringify(d));metaLocal(id,m)}
+   ok++}catch(e){skip.push((x.id)+" — "+fbErr(e))}}
+ pu.close();SYNC.projAt=0;await showDash(true);
+ alert("Impor selesai: "+ok+" paket dipulihkan."+(skip.length?"\n\nDilewati ("+skip.length+"):\n"+skip.slice(0,8).join("\n"):""))}
+
+/* ---------- Export Admin: seluruh data & rekap lintas pengguna ---------- */
+function adminBackupCard(){return `<div class=card><h3>Backup &amp; Rekap Seluruh Paket (Admin)</h3><div class=bd><p class=badge><b>Export Semua Data</b> membaca setiap dokumen paket penuh (±1 pembacaan per paket; ukuran file bisa puluhan–ratusan MB). <b>Export Rekap</b> hanya membaca ringkasan paket (±1 pembacaan per paket). Kuota gratis: 50.000 pembacaan/hari.</p><button class=btn onclick="adminExportAll()">⬇ Export Semua Data (JSON)</button> <button class="btn o" onclick="adminExportRekap()">⬇ Export Rekap (CSV/Excel)</button></div></div>`}
+async function adminUsers(){try{await FB.adminLoad()}catch(e){}return Object.values(USERS).filter(u=>u.uid).sort((a,b)=>String(a.u).localeCompare(String(b.u)))}
+async function adminExportAll(){
+ if(!AUTH||!isAdmin())return;
+ if(!confirm("Export seluruh data membaca dokumen penuh semua paket (±1 pembacaan per paket, mis. ±1.500 dari kuota 50.000/hari) dan dapat menghasilkan file sangat besar. Lanjutkan?"))return;
+ const pu=progUI("Export Semua Data (JSON)"),US=await adminUsers(),parts=['{"format":"kk-backup-admin","version":2,"exportedAt":'+Date.now()+',"exportedBy":'+JSON.stringify(CURU.u)+',"users":['];let total=0,np=0,first=true,partial=false;const errs=[];
+ for(let i=0;i<US.length;i++){
+  if(pu.cancel){partial=true;break}if(total>ADMIN_CAP){partial=true;break}
+  const u=US[i];pu.set(i,US.length,"Pengguna "+(i+1)+"/"+US.length+": "+u.u+" — "+np+" paket terunduh ("+fmtKB(total)+")");
+  const items=[];
+  try{for(const coll of ["paket","tender"]){const s=await uRef(u.uid).collection(coll).get();s.forEach(d=>{if(d.id=="_cek")return;const str=JSON.stringify({id:d.id,type:coll=="tender"?"TN":"PL",data:d.data()});total+=str.length;items.push(str)})}}catch(e){errs.push(u.u+": "+fbErr(e));continue}
+  if(!items.length)continue;np+=items.length;
+  parts.push((first?"":",")+'{"owner":'+JSON.stringify({uid:u.uid,u:u.u,nama:u.nama||"",nip:u.nip||"",instansi:u.instansi||"",email:u.email||""})+',"projects":['+items.join(",")+"]}");first=false}
+ parts.push('],"partial":'+(partial?"true":"false")+"}");
+ const sz=dlBlob("backup-semua-kertas-kerja-"+stamp()+".json",parts,"application/json");pu.close();
+ alert("Export selesai: "+np+" paket dari "+US.length+" akun ("+fmtKB(sz)+")."+(partial?"\n\nCATATAN: proses dihentikan/dibatasi sehingga file hanya berisi sebagian pengguna.":"")+(errs.length?"\n\nGagal dibaca:\n"+errs.slice(0,6).join("\n"):""))}
+async function adminExportRekap(){
+ if(!AUTH||!isAdmin())return;
+ if(!confirm("Rekap membaca ringkasan paket semua pengguna (±1 pembacaan per paket, mis. ±1.500 dari kuota 50.000/hari). Lanjutkan?"))return;
+ const pu=progUI("Export Rekap Paket"),US=await adminUsers(),rows=[],errs=[];
+ for(let i=0;i<US.length;i++){if(pu.cancel)break;const u=US[i];pu.set(i,US.length,"Pengguna "+(i+1)+"/"+US.length+": "+u.u+" — "+rows.length+" paket terkumpul");
+  try{const s=await uRef(u.uid).collection("projects").get();s.forEach(d=>{const p=d.data();if(p.deleted||d.id=="_cek")return;rows.push({u,p})})}catch(e){errs.push(u.u+": "+fbErr(e))}}
+ if(pu.cancel){pu.close();return toast("Export dibatalkan")}
+ rows.sort((a,b)=>String(a.u.u).localeCompare(String(b.u.u))||(b.p.updated||0)-(a.p.updated||0));
+ const q=(v,t)=>{v=String(v??"");if(t&&/^[=+\-@\t\r]/.test(v))v="'"+v;return /[;"\n\r]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};
+ const dt=t=>{if(!t)return"";const d=new Date(t),p=n=>String(n).padStart(2,"0");return d.getFullYear()+"-"+p(d.getMonth()+1)+"-"+p(d.getDate())+" "+p(d.getHours())+":"+p(d.getMinutes())};
+ const num=v=>String(+v||0).replace(".",",");
+ const head=["No","Username Pemilik","Nama Pemilik","Pelaksana","Nama Paket","Kode Paket","OPD / Unit (Satker)","Tahun Anggaran","Jenis Pengadaan","Nilai HPS (Rp)","Nilai Pagu (Rp)","Pejabat Pengadaan / Pemilik","Progres Kelengkapan (%)","Status","Tanggal Paket","Tanggal Update Terakhir","Ukuran Data (KB)"];
+ const out=[head.join(";")];
+ rows.forEach(({u,p},i)=>{const dn=p.done||0;out.push([i+1,q(u.u,1),q(u.nama||"",1),p.type=="TN"?"Tender":"Pengadaan Langsung",q(p.name,1),q(p.kode,1),q(p.satker,1),q(p.ta,1),q((JENIS[p.jenis]||p.jenis||"")+(p.jenis?" ("+p.jenis+")":""),1),num(p.hps),num(p.pagu),q(p.pp||u.nama||u.u,1),dn,dn>=100?"Lengkap":dn>=50?"Dalam proses":"Baru dimulai",q(p.tgl||""),dt(p.updated),p.bytes?Math.round(p.bytes/1024):""].join(";"))});
+ const sz=dlBlob("rekap-paket-"+stamp()+".csv",["\uFEFF"+out.join("\r\n")],"text/csv;charset=utf-8");pu.close();
+ alert("Rekap selesai: "+rows.length+" paket dari "+US.length+" akun ("+fmtKB(sz)+").\nBuka dengan Excel (pemisah titik-koma)."+(errs.length?"\n\nGagal dibaca:\n"+errs.slice(0,6).join("\n"):""))}
+
+
+/* ===== Ubah lebar kolom tabel seperti MS Word (seret garis kolom; klik-ganda = otomatis) ===== */
+(function(){
+ const EDGE=5,MINPX=24;let drag=null;
+ function edge(e){
+  const pg=document.getElementById("pg");if(!pg||!e.target||!e.target.closest||!pg.contains(e.target))return null;
+  let cell=e.target.closest("td,th");if(!cell||cell.closest("[data-comp]"))return null;
+  const r=cell.getBoundingClientRect();
+  if(e.clientX-r.left<=EDGE){cell=cell.previousElementSibling;if(!cell)return null}
+  else if(r.right-e.clientX>EDGE)return null;
+  const tb=cell.closest("table"),g=grid(tb),row=cell.parentElement.rowIndex,ci=g[row].indexOf(cell),ncol=Math.max(...g.map(x=>x.length)),b=ci+cell.colSpan;
+  if(b>=ncol)return null;return{tb,b,ncol}}
+ function ensureCols(tb,ncol){
+  let cg=tb.querySelector(":scope>colgroup");if(cg&&cg.children.length==ncol)return cg;
+  if(cg)cg.remove();const g=grid(tb),tw=tb.getBoundingClientRect().width,w=[];
+  for(let c=0;c<ncol;c++){w[c]=0;for(const row of g){const x=row[c];if(x&&x.colSpan==1){w[c]=x.getBoundingClientRect().width;break}}}
+  const known=w.reduce((a,v)=>a+v,0),zeros=w.filter(v=>!v).length;if(zeros){const each=Math.max(MINPX,(tw-known)/zeros);for(let c=0;c<ncol;c++)if(!w[c])w[c]=each}
+  const sum=w.reduce((a,v)=>a+v,0);cg=document.createElement("colgroup");
+  w.forEach(v=>{const c=document.createElement("col");c.style.width=(v/sum*100).toFixed(2)+"%";cg.appendChild(c)});
+  tb.insertBefore(cg,tb.firstChild);tb.style.tableLayout="fixed";tb.style.width="100%";
+  tb.querySelectorAll("td,th").forEach(c=>{c.removeAttribute("width");c.style.width=""});return cg}
+ document.addEventListener("pointermove",e=>{
+  const pg=document.getElementById("pg");if(!pg)return;
+  if(drag){const dx=e.clientX-drag.x,l=Math.min(Math.max(MINPX,drag.wl+dx),drag.wl+drag.wr-MINPX),r=drag.wl+drag.wr-l;
+   drag.cl.style.width=(l/drag.tw*100).toFixed(2)+"%";drag.cr.style.width=(r/drag.tw*100).toFixed(2)+"%";e.preventDefault();return}
+  pg.style.cursor=edge(e)?"col-resize":""});
+ document.addEventListener("pointerdown",e=>{
+  const ed=edge(e);if(!ed||e.button>0)return;e.preventDefault();
+  const cg=ensureCols(ed.tb,ed.ncol),tw=ed.tb.getBoundingClientRect().width,cl=cg.children[ed.b-1],cr=cg.children[ed.b];
+  drag={x:e.clientX,tw,cl,cr,wl:parseFloat(cl.style.width)/100*tw,wr:parseFloat(cr.style.width)/100*tw};document.body.style.userSelect="none"});
+ const end=()=>{if(!drag)return;drag=null;document.body.style.userSelect="";capture()};
+ document.addEventListener("pointerup",end);document.addEventListener("pointercancel",end);
+ document.addEventListener("dblclick",e=>{const ed=edge(e);if(!ed)return;const cg=ed.tb.querySelector(":scope>colgroup");if(cg)cg.remove();ed.tb.style.tableLayout="";capture();toast("Lebar kolom dikembalikan otomatis")});
+})();
+
 /* ---------- boot ---------- */
 (async function boot(){
  mkTitles();
@@ -1555,6 +1826,8 @@ const FB={
  if(FIREBASE_CONFIG.apiKey&&typeof firebase=="undefined"){offl="Firebase tidak dapat dimuat (periksa koneksi internet lalu muat ulang halaman). Saat ini berjalan dalam mode lokal."}
  if(FIREBASE_CONFIG.apiKey&&!offl){
   firebase.initializeApp(FIREBASE_CONFIG);db=firebase.firestore();AUTH=firebase.auth();
+  try{db.settings({cacheSizeBytes:104857600})}catch(e){}
+  PERSIST_P=db.enablePersistence({synchronizeTabs:true}).then(()=>{CACHE_OK=true;return true}).catch(e=>{console.warn("Cache offline Firestore tidak aktif:",e&&e.code);CACHE_OK=false;return false});
   const u=await new Promise(r=>{const un=AUTH.onAuthStateChanged(x=>{un();r(x)})});
   if(u){try{const s=await db.collection("users").doc(u.uid).get();const p=s.exists&&s.data();
     if(p&&p.status=="active"){CURU={...p,uid:u.uid};if(CURU.role=="admin")await FB.adminLoad();return showDash()}}catch(x){console.warn(x)}
@@ -1574,11 +1847,11 @@ function satkerState(){const b=S.b,n=b.satker||"",gi=b.satkerInduk||"";
  if(gi&&SK_I[gi])return{g:gi,u:n};
  const f=satkerFind(n);if(!f)return{g:""};if(f.t)return{g:n};if(f.i)return{g:f.i,u:n};return{g:"__x"}}
 function satkerInner(){const st=satkerState(),opt=(v,l,sel)=>`<option value="${E(v)}" ${sel?"selected":""}>${E(l||v)}</option>`,gs=Object.keys(SK_I);
- const h1=`<select onchange="satkerPick1(this.value)"><option value="">— Pilih Satker —</option><optgroup label="Satker Tunggal (${SK_T.length})">${SK_T.map(x=>opt(x,x,st.g==x)).join("")}</optgroup><optgroup label="Satker Induk (${gs.length}) — punya OPD di bawahnya">${gs.map(x=>opt(x,x,st.g==x)).join("")}</optgroup><option value="__x" ${st.g=="__x"?"selected":""}>Lainnya (ketik sendiri)</option></select>`;
+ const h1=`<select onchange="satkerPick1(this.value)"><option value="">— Pilih Satker —</option>${SK_T.concat(gs).map(x=>opt(x,x,st.g==x)).join("")}<option value="__x" ${st.g=="__x"?"selected":""}>Lainnya…</option></select>`;
  let h2="";
- if(st.g&&st.g!="__x"&&SK_I[st.g])h2=`<div><label>OPD / unit di bawah satker induk</label><select onchange="satkerPick2(this.value)">${SK_I[st.g].map((x,i)=>opt(x,i==0?x+" (satker induk sendiri)":x,x==st.u)).join("")}</select></div>`;
+ if(st.g&&st.g!="__x"&&SK_I[st.g])h2=`<div><label>OPD / unit</label><select onchange="satkerPick2(this.value)">${SK_I[st.g].map((x,i)=>opt(x,x,x==st.u)).join("")}</select></div>`;
  else if(st.g=="__x")h2=`<div><label>Nama Satker (ketik sendiri)</label><input value="${E(S.b.satker)}" oninput="satkerTxt(this.value)" placeholder="Ketik nama satker…"></div>`;
- return `<div class=skrow><div><label>Nama Satker — pilih Satker Tunggal / Satker Induk</label>${h1}</div>${h2}</div>`}
+ return `<div class=skrow><div><label>Nama Satker</label>${h1}</div>${h2}</div>`}
 function satkerRe(){const e=document.getElementById("satkerBox");if(e)e.innerHTML=satkerInner();bchg()}
 function satkerPick1(v){const b=S.b;if(!v){b.satker="";b.satkerInduk=""}else if(v=="__x"){b.satkerInduk="__x";b.satker=""}else if(SK_I[v]){b.satkerInduk=v;b.satker=v}else{b.satkerInduk="";b.satker=v}satkerRe()}
 function satkerPick2(v){S.b.satker=v;bchg()}
