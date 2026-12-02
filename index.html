@@ -536,6 +536,7 @@ function toolbar(){
  <div class=g><span class=gl>Baris</span><button onmousedown="event.preventDefault()" onclick="tbOp('rowA')">+ Atas</button><button onmousedown="event.preventDefault()" onclick="tbOp('rowB')">+ Bawah</button><button class=x onmousedown="event.preventDefault()" onclick="tbOp('rowD')">Hapus</button></div>
  <div class=g><span class=gl>Kolom</span><button onmousedown="event.preventDefault()" onclick="tbOp('colL')">+ Kiri</button><button onmousedown="event.preventDefault()" onclick="tbOp('colR')">+ Kanan</button><button class=x onmousedown="event.preventDefault()" onclick="tbOp('colD')">Hapus</button></div>
  <div class=g><span class=gl>Tabel</span><button onmousedown="event.preventDefault()" onclick="insTable()">+ Tabel baru</button><button class=x onmousedown="event.preventDefault()" onclick="tbOp('tblD')">Hapus tabel</button></div>
+ ${pgToolbar()}
  <div class=g><span class=gl>Data</span><select onmousedown="" onchange="insField(this)" title="Sisipkan data otomatis dari Bank Data"><option value="">Sisipkan data…</option>${FLD.map(x=>`<option value="${x[0]}">${x[1]}</option>`).join("")}</select></div>
  ${ts?`<div class=g><span class=gl>${tk=="UND-REV"?"Tgl surat":"Tanggal"}</span><input type=date value="${ts.tgl}" onchange="setDate('${tk}',this.value)"></div>`:""}
  ${tk=="UND-REV"?`<div class=g><span class=gl>Tgl acara</span><input type=date value="${ts.acara}" onchange="S.t['UND-REV'].acara=this.value;refresh($('#pg'));sv()"></div>`:""}
@@ -1818,6 +1819,26 @@ async function adminExportRekap(){
  document.addEventListener("pointerup",end);document.addEventListener("pointercancel",end);
  document.addEventListener("dblclick",e=>{const ed=edge(e);if(!ed)return;const cg=ed.tb.querySelector(":scope>colgroup");if(cg)cg.remove();ed.tb.style.tableLayout="";capture();toast("Lebar kolom dikembalikan otomatis")});
 })();
+
+
+/* ===== Pengaturan halaman per dokumen: ukuran kertas, orientasi, margin (seperti MS Word) ===== */
+var PGSIZE={A4:["A4 (210×297)",210,297],F4:["F4 / Folio (215×330)",215,330],LEGAL:["Legal (216×356)",216,356],LETTER:["Letter (216×279)",216,279],A5:["A5 (148×210)",148,210],A3:["A3 (297×420)",297,420]};
+var PGMAR={std:["Standar (18 / 20)",18,20,18,20],nar:["Sempit (12,7)",12.7,12.7,12.7,12.7],mid:["Sedang (25,4 / 19,1)",25.4,19.1,25.4,19.1],nor:["Normal Word (25,4)",25.4,25.4,25.4,25.4]};
+function pgCfg(tb,key){const l=!!(LAND&&LAND[tb]);const d=l?{sz:"A4",or:"L",mt:12,mr:12,mb:12,ml:12}:{sz:"A4",or:"P",mt:18,mr:20,mb:18,ml:20};return Object.assign(d,(S.pgs||{})[key]||{})}
+function pgToolbar(){const c=pgCfg(tab,CUR),n=(k,t)=>`<span class=gl>${t}</span><input id=pg_${k} type=number min=0 max=60 step=0.1 value="${c[k]}" style="width:56px" onchange="pgSet('${k}',this.value)">`;
+ return `<div class=g><span class=gl>Kertas</span><select onchange="pgSet('sz',this.value)" title="Ukuran kertas">${Object.keys(PGSIZE).map(k=>`<option value=${k} ${c.sz==k?"selected":""}>${PGSIZE[k][0]}</option>`).join("")}</select><select onchange="pgSet('or',this.value)" title="Orientasi halaman"><option value=P ${c.or=="P"?"selected":""}>Portrait</option><option value=L ${c.or=="L"?"selected":""}>Landscape</option></select></div>
+ <div class=g><span class=gl>Margin (mm)</span><select onchange="pgPreset(this.value);this.value=''" title="Preset margin"><option value="">Preset…</option>${Object.keys(PGMAR).map(k=>`<option value=${k}>${PGMAR[k][0]}</option>`).join("")}</select>${n("mt","Atas")}${n("mb","Bawah")}${n("ml","Kiri")}${n("mr","Kanan")}<button onclick="pgReset()" title="Kembalikan pengaturan halaman bawaan">Reset</button></div>`}
+function applyPage(){const pg=document.getElementById("pg");if(!pg)return;const c=pgCfg(tab,pg.dataset.doc),z=PGSIZE[c.sz]||PGSIZE.A4,land=c.or=="L",w=land?z[2]:z[1],h=land?z[1]:z[2];
+ pg.classList.toggle("land",land);pg.style.width=w+"mm";pg.style.minHeight=h+"mm";pg.style.padding=`${c.mt}mm ${c.mr}mm ${c.mb}mm ${c.ml}mm`;
+ let st=document.getElementById("pgsty");if(!st){st=document.createElement("style");st.id="pgsty";document.head.appendChild(st)}
+ st.textContent=`@page pgcur{size:${w}mm ${h}mm;margin:${c.mt}mm ${c.mr}mm ${c.mb}mm ${c.ml}mm}@media print{#pg.page{page:pgcur;width:auto!important;min-height:0!important;padding:0!important}}`}
+function pgSet(k,v){const pg=document.getElementById("pg");if(!pg)return;const key=pg.dataset.doc;S.pgs=S.pgs||{};const c=S.pgs[key]=S.pgs[key]||{};
+ c[k]=(k=="sz"||k=="or")?v:Math.min(60,Math.max(0,+v||0));applyPage();sv()}
+function pgPreset(v){const p=PGMAR[v];if(!p)return;["mt","mr","mb","ml"].forEach((k,i)=>{pgSet(k,p[i+1]);const e=document.getElementById("pg_"+k);if(e)e.value=p[i+1]})}
+function pgReset(){const pg=document.getElementById("pg");if(!pg)return;if(capture.t){clearTimeout(capture.t);capNow()}if(S.pgs)delete S.pgs[pg.dataset.doc];sv();render()}
+var _mount0=mount;mount=function(){_mount0.apply(this,arguments);applyPage()};
+addEventListener("beforeprint",()=>{const pg=document.getElementById("pg");if(!pg)return;const c=pgCfg(tab,pg.dataset.doc),z=PGSIZE[c.sz]||PGSIZE.A4,w=c.or=="L"?z[2]:z[1],av=(w-c.ml-c.mr)*3.7795;
+ document.querySelectorAll(".page table[data-cw]").forEach(t=>{t.style.zoom="";const x=t.offsetWidth;t.style.zoom=x>av?(av/x).toFixed(3):""})});
 
 /* ---------- boot ---------- */
 (async function boot(){
