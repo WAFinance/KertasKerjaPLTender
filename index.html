@@ -75,7 +75,7 @@ table.tb .no{font-family:ui-monospace,Consolas,monospace;font-size:12px;color:va
 .page.land{width:297mm;min-height:210mm;padding:14mm 14mm}
 .page:focus-within{box-shadow:0 0 0 2px var(--ac),0 2px 10px #0003}
 .page .kop{display:flex;align-items:center;gap:10px;text-align:center;border-bottom:3px double #000;padding-bottom:6px;margin-bottom:14px}
-.kop img{height:23mm;width:auto}.kop .kt{flex:1}.kop h2{margin:0;font-size:15pt}.kop .sp{width:17mm}
+.kop img{height:23mm;width:auto}.kop .kt{flex:1}.kop h2{margin:0;font-size:15pt}.kop .sp{width:0}
 .page h4{text-align:center;margin:10px 0 2px;font-size:12pt;text-decoration:underline}
 .page .no{text-align:center;margin-bottom:12px}
 .page p{text-align:justify;margin:6px 0}
@@ -532,6 +532,7 @@ function toolbar(){
  const tk=tab,ts=S.t[tk];
  return `<div id="tbar" class="noprint">
  <div class=g><span class=gl>Teks</span><button onmousedown="event.preventDefault()" onclick="cmd('bold')"><b>B</b></button><button onmousedown="event.preventDefault()" onclick="cmd('italic')"><i>I</i></button><button onmousedown="event.preventDefault()" onclick="cmd('underline')"><u>U</u></button></div>
+ ${fontToolbar()}
  <div class=g><span class=gl>Rata</span><button onmousedown="event.preventDefault()" onclick="cmd('justifyLeft')" title="Kiri">⇤</button><button onmousedown="event.preventDefault()" onclick="cmd('justifyCenter')" title="Tengah">↔</button><button onmousedown="event.preventDefault()" onclick="cmd('justifyRight')" title="Kanan">⇥</button><button onmousedown="event.preventDefault()" onclick="cmd('justifyFull')" title="Rata kiri-kanan">≡</button><button onmousedown="event.preventDefault()" onclick="cmd('insertUnorderedList')" title="Daftar">• List</button></div>
  <div class=g><span class=gl>Baris</span><button onmousedown="event.preventDefault()" onclick="tbOp('rowA')">+ Atas</button><button onmousedown="event.preventDefault()" onclick="tbOp('rowB')">+ Bawah</button><button class=x onmousedown="event.preventDefault()" onclick="tbOp('rowD')">Hapus</button></div>
  <div class=g><span class=gl>Kolom</span><button onmousedown="event.preventDefault()" onclick="tbOp('colL')">+ Kiri</button><button onmousedown="event.preventDefault()" onclick="tbOp('colR')">+ Kanan</button><button class=x onmousedown="event.preventDefault()" onclick="tbOp('colD')">Hapus</button></div>
@@ -1594,7 +1595,7 @@ function syncPaint(){
  const T={local:AUTH?"Tersimpan lokal · menunggu sinkronisasi":"Tersimpan lokal",saved:"Tersimpan lokal "+tm(),sync:"Menyinkronkan ke Cloud…",cloud:"Tersinkronisasi ke Cloud "+tm()+big,
   offline:"Offline — tersimpan lokal, disinkronkan saat online",err:"Gagal sinkron — tersimpan lokal"+(SYNC.x?": "+SYNC.x:"")};
  const t=T[SYNC.st];if(!t)return;["st2","st"].forEach(id=>{const e=document.getElementById(id);if(e){e.textContent=t;e.title=SYNC.x||""}})}
-var _render0=render;render=function(){_render0.apply(this,arguments);syncPaint()};
+var _render0=render;render=function(){_render0.apply(this,arguments);syncPaint();tbApply()};
 
 /* ---------- Debounced auto-save + dirty flag ---------- */
 function draftSave(){if(!INPROJ)return;lsSet(draftK(MODE,pid),{ts:Date.now(),dirty:true,type:MODE,id:pid,d:S})}
@@ -1824,21 +1825,53 @@ async function adminExportRekap(){
 /* ===== Pengaturan halaman per dokumen: ukuran kertas, orientasi, margin (seperti MS Word) ===== */
 var PGSIZE={A4:["A4 (210×297)",210,297],F4:["F4 / Folio (215×330)",215,330],LEGAL:["Legal (216×356)",216,356],LETTER:["Letter (216×279)",216,279],A5:["A5 (148×210)",148,210],A3:["A3 (297×420)",297,420]};
 var PGMAR={std:["Standar (18 / 20)",18,20,18,20],nar:["Sempit (12,7)",12.7,12.7,12.7,12.7],mid:["Sedang (25,4 / 19,1)",25.4,19.1,25.4,19.1],nor:["Normal Word (25,4)",25.4,25.4,25.4,25.4]};
-function pgCfg(tb,key){const l=!!(LAND&&LAND[tb]);const d=l?{sz:"A4",or:"L",mt:12,mr:12,mb:12,ml:12}:{sz:"A4",or:"P",mt:18,mr:20,mb:18,ml:20};return Object.assign(d,(S.pgs||{})[key]||{})}
+function pgCfg(tb,key){const l=!!(LAND&&LAND[tb]);const d=l?{sz:"A4",or:"L",mt:12,mr:12,mb:12,ml:12,fs:11}:{sz:"A4",or:"P",mt:18,mr:20,mb:18,ml:20,fs:11};return Object.assign(d,(S.pgs||{})[key]||{})}
 function pgToolbar(){const c=pgCfg(tab,CUR),n=(k,t)=>`<span class=gl>${t}</span><input id=pg_${k} type=number min=0 max=60 step=0.1 value="${c[k]}" style="width:56px" onchange="pgSet('${k}',this.value)">`;
- return `<div class=g><span class=gl>Kertas</span><select onchange="pgSet('sz',this.value)" title="Ukuran kertas">${Object.keys(PGSIZE).map(k=>`<option value=${k} ${c.sz==k?"selected":""}>${PGSIZE[k][0]}</option>`).join("")}</select><select onchange="pgSet('or',this.value)" title="Orientasi halaman"><option value=P ${c.or=="P"?"selected":""}>Portrait</option><option value=L ${c.or=="L"?"selected":""}>Landscape</option></select></div>
+ return `<div class=g><span class=gl>Kertas</span><select onchange="pgSet('sz',this.value)" title="Ukuran kertas">${Object.keys(PGSIZE).map(k=>`<option value=${k} ${c.sz==k?"selected":""}>${PGSIZE[k][0]}</option>`).join("")}</select><select onchange="pgSet('or',this.value)" title="Orientasi halaman"><option value=P ${c.or=="P"?"selected":""}>Portrait</option><option value=L ${c.or=="L"?"selected":""}>Landscape</option></select><span class=gl>Font dasar</span><input id=pg_fs type=number min=6 max=30 step=0.5 value="${c.fs}" style="width:56px" title="Ukuran huruf dasar seluruh dokumen (pt)" onchange="pgSet('fs',this.value)"></div>
  <div class=g><span class=gl>Margin (mm)</span><select onchange="pgPreset(this.value);this.value=''" title="Preset margin"><option value="">Preset…</option>${Object.keys(PGMAR).map(k=>`<option value=${k}>${PGMAR[k][0]}</option>`).join("")}</select>${n("mt","Atas")}${n("mb","Bawah")}${n("ml","Kiri")}${n("mr","Kanan")}<button onclick="pgReset()" title="Kembalikan pengaturan halaman bawaan">Reset</button></div>`}
 function applyPage(){const pg=document.getElementById("pg");if(!pg)return;const c=pgCfg(tab,pg.dataset.doc),z=PGSIZE[c.sz]||PGSIZE.A4,land=c.or=="L",w=land?z[2]:z[1],h=land?z[1]:z[2];
- pg.classList.toggle("land",land);pg.style.width=w+"mm";pg.style.minHeight=h+"mm";pg.style.padding=`${c.mt}mm ${c.mr}mm ${c.mb}mm ${c.ml}mm`;
+ pg.classList.toggle("land",land);pg.style.width=w+"mm";pg.style.minHeight=h+"mm";pg.style.padding=`${c.mt}mm ${c.mr}mm ${c.mb}mm ${c.ml}mm`;pg.style.fontSize=(c.fs||11)+"pt";
  let st=document.getElementById("pgsty");if(!st){st=document.createElement("style");st.id="pgsty";document.head.appendChild(st)}
  st.textContent=`@page pgcur{size:${w}mm ${h}mm;margin:${c.mt}mm ${c.mr}mm ${c.mb}mm ${c.ml}mm}@media print{#pg.page{page:pgcur;width:auto!important;min-height:0!important;padding:0!important}}`}
 function pgSet(k,v){const pg=document.getElementById("pg");if(!pg)return;const key=pg.dataset.doc;S.pgs=S.pgs||{};const c=S.pgs[key]=S.pgs[key]||{};
- c[k]=(k=="sz"||k=="or")?v:Math.min(60,Math.max(0,+v||0));applyPage();sv()}
+ c[k]=(k=="sz"||k=="or")?v:k=="fs"?Math.min(30,Math.max(6,+v||11)):Math.min(60,Math.max(0,+v||0));applyPage();sv()}
 function pgPreset(v){const p=PGMAR[v];if(!p)return;["mt","mr","mb","ml"].forEach((k,i)=>{pgSet(k,p[i+1]);const e=document.getElementById("pg_"+k);if(e)e.value=p[i+1]})}
 function pgReset(){const pg=document.getElementById("pg");if(!pg)return;if(capture.t){clearTimeout(capture.t);capNow()}if(S.pgs)delete S.pgs[pg.dataset.doc];sv();render()}
 var _mount0=mount;mount=function(){_mount0.apply(this,arguments);applyPage()};
 addEventListener("beforeprint",()=>{const pg=document.getElementById("pg");if(!pg)return;const c=pgCfg(tab,pg.dataset.doc),z=PGSIZE[c.sz]||PGSIZE.A4,w=c.or=="L"?z[2]:z[1],av=(w-c.ml-c.mr)*3.7795;
  document.querySelectorAll(".page table[data-cw]").forEach(t=>{t.style.zoom="";const x=t.offsetWidth;t.style.zoom=x>av?(av/x).toFixed(3):""})});
+
+
+/* ===== Ukuran/jenis huruf, lepas data otomatis (kop bebas diedit), tombol minimize toolbar ===== */
+var FSIZES=[8,9,10,10.5,11,12,13,14,16,18,20],FFONTS=["Arial","Abadi","Times New Roman","Calibri","Cambria","Tahoma","Verdana","Courier New"];
+function fontToolbar(){const dl=`<datalist id=fszl>${[8,9,10,10.5,11,12,13,14,16,18,20,24,28,36].map(v=>`<option value=${v}>`).join("")}</datalist>`;
+ return `<div class=g><span class=gl>Font</span><select onchange="fmtFont(this.value);this.value=''" title="Jenis huruf (blok teks dulu, atau letakkan kursor di baris)" style="max-width:118px"><option value="">Jenis huruf…</option>${FFONTS.map(f=>`<option>${f}</option>`).join("")}</select><button onmousedown="event.preventDefault()" onclick="sizeStep(-1)" title="Perkecil ukuran huruf">A−</button><input id=fsz type=number min=6 max=72 step=0.5 list=fszl placeholder="pt" style="width:62px" title="Ukuran huruf (pt) — ketik angka atau pilih, lalu Enter" onchange="fmtSize(this.value)">${dl}<button onmousedown="event.preventDefault()" onclick="sizeStep(1)" title="Perbesar ukuran huruf">A+</button><button onmousedown="event.preventDefault()" onclick="detachLine()" title="Jadikan teks biasa (lepas dari Bank Data) pada baris/blok yang dipilih agar bebas diedit">Lepas data</button><button onmousedown="event.preventDefault()" onclick="detachKop()" title="Jadikan seluruh teks KOP bisa diedit bebas">Kop bebas</button></div>`}
+function curPt(){const s=getSelection();if(!s.rangeCount)return 0;let n=s.anchorNode;if(!n)return 0;n=n.nodeType==3?n.parentElement:n;const pg=document.getElementById("pg");if(!n||!pg||!pg.contains(n))return 0;return Math.round(parseFloat(getComputedStyle(n).fontSize)*0.75*2)/2}
+function sizeStep(d){const c=curPt()||11,L=[8,9,10,10.5,11,12,13,14,16,18,20,24,28,36];let v;if(d>0){v=L.find(x=>x>c+0.01);if(!v)v=L[L.length-1]}else{v=[...L].reverse().find(x=>x<c-0.01);if(!v)v=L[0]}fmtApply("size",v)}
+document.addEventListener("selectionchange",()=>{const i=document.getElementById("fsz");if(i&&document.activeElement!==i){const v=curPt();if(v)i.value=v}});
+function pgBlock(){const s=getSelection();if(!s.rangeCount)return null;let n=s.anchorNode;if(!n)return null;n=n.nodeType==3?n.parentElement:n;const pg=document.getElementById("pg"),b=n&&n.closest?n.closest("h2,h4,p,td,th,li,.kt>div,.kt>b"):null;return b&&pg&&pg.contains(b)&&!b.closest("[data-comp]")?b:null}
+function fldsInSel(){const pg=document.getElementById("pg"),s=getSelection();if(!pg||!s.rangeCount)return[];const r=s.getRangeAt(0);return[...pg.querySelectorAll(".fld")].filter(f=>r.intersectsNode(f))}
+function fmtApply(kind,v){
+ restore();const s=getSelection(),pg=document.getElementById("pg");if(!pg||!s.rangeCount)return;
+ if(s.isCollapsed){const b=pgBlock();if(!b)return toast("Klik di dalam baris teks atau blok teks dulu");b.style[kind=="size"?"fontSize":"fontFamily"]=kind=="size"?v+"pt":v;capture();return}
+ const fl=fldsInSel();
+ if(kind=="size"){document.execCommand("fontSize",false,"7");pg.querySelectorAll('font[size="7"]').forEach(f=>{const sp=document.createElement("span");sp.style.fontSize=v+"pt";while(f.firstChild)sp.appendChild(f.firstChild);f.replaceWith(sp)});fl.forEach(f=>f.style.fontSize=v+"pt")}
+ else{document.execCommand("fontName",false,v);fl.forEach(f=>f.style.fontFamily=v)}
+ capture()}
+function fmtSize(v){v=parseFloat(v);if(!v)return;fmtApply("size",Math.min(72,Math.max(6,v)))}
+function fmtFont(v){if(v)fmtApply("font",v)}
+function detachFlds(list){list.forEach(f=>f.replaceWith(document.createTextNode(f.textContent)));if(list.length)capture();return list.length}
+function detachLine(){restore();const s=getSelection();let list=[];if(s.rangeCount&&!s.isCollapsed)list=fldsInSel();if(!list.length){const b=pgBlock();if(b)list=[...b.querySelectorAll(".fld")]}
+ if(!list.length)return toast("Tidak ada data otomatis pada baris ini (klik di barisnya dulu)");detachFlds(list);toast(list.length+" data otomatis dijadikan teks biasa — kini bebas diedit")}
+function detachKop(){const k=document.querySelector("#pg .kop");if(!k)return toast("Dokumen ini tidak memiliki KOP");const n=detachFlds([...k.querySelectorAll(".fld")]);toast(n?"Teks KOP kini bebas diedit (tidak lagi mengikuti Bank Data)":"KOP sudah bebas diedit")}
+var TB_MIN=lsGet("kk_tbmin","0")=="1"||lsGet("kk_tbmin",0)===1;
+function tbApply(){const t=document.getElementById("tbar"),b=document.getElementById("tbtog");
+ if(b){b.style.display=t?"flex":"none";b.textContent=TB_MIN?"▲ Edit":"▼";b.title=TB_MIN?"Tampilkan toolbar edit":"Sembunyikan (minimize) toolbar edit"}
+ if(t)t.style.display=TB_MIN?"none":""}
+function tbToggle(){TB_MIN=!TB_MIN;lsSet("kk_tbmin",TB_MIN?"1":"0");tbApply()}
+(function(){const b=document.createElement("button");b.id="tbtog";b.className="noprint";b.type="button";b.onclick=tbToggle;
+ b.style.cssText="position:fixed;right:18px;bottom:18px;z-index:40;display:none;align-items:center;justify-content:center;min-width:40px;height:40px;padding:0 12px;border-radius:20px;border:1px solid var(--bd);background:var(--sf);color:var(--tx);box-shadow:0 2px 10px #0004;cursor:pointer;font-size:14px;font-weight:600";
+ document.body.appendChild(b)})();
 
 /* ---------- boot ---------- */
 (async function boot(){
